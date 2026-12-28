@@ -123,3 +123,12 @@ def test_discover_all_packages_honours_ignored_and_configured_exclusions(tmp_pat
     write_package(tmp_path, "packages/current", "current")
     found = [path.relative_to(tmp_path).as_posix() for path in discover(tmp_path, True)]
     assert found == ["packages/current", "packages/neighbor"]
+
+
+def test_outline_escapes_pipes_only_in_markdown(capsys):
+    assert main(["outline", "--package", "A | B", "--format", "json"]) == 0
+    rows = json.loads(capsys.readouterr().out)
+    assert rows[0]["title"] == "A | B"
+    assert main(["outline", "--package", "A | B"]) == 0
+    markdown = capsys.readouterr().out
+    assert "| H1 | A \\| B | none | generated |" in markdown
