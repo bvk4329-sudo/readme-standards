@@ -72,3 +72,12 @@ def test_schema_and_outline_commands(capsys):
     assert json.loads(capsys.readouterr().out)["additionalProperties"] is False
     assert main(["outline", "--package", "custom", "--format", "json"]) == 0
     assert json.loads(capsys.readouterr().out)[0]["title"] == "custom"
+
+
+def test_outline_escapes_pipes_only_in_markdown(capsys):
+    assert main(["outline", "--package", "A | B", "--format", "json"]) == 0
+    rows = json.loads(capsys.readouterr().out)
+    assert rows[0]["title"] == "A | B"
+    assert main(["outline", "--package", "A | B"]) == 0
+    markdown = capsys.readouterr().out
+    assert "| H1 | A \\| B | none | generated |" in markdown
