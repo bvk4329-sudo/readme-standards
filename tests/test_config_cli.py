@@ -72,3 +72,27 @@ def test_schema_and_outline_commands(capsys):
     assert json.loads(capsys.readouterr().out)["additionalProperties"] is False
     assert main(["outline", "--package", "custom", "--format", "json"]) == 0
     assert json.loads(capsys.readouterr().out)[0]["title"] == "custom"
+
+
+def write_package(root, relative, name):
+    directory = root / relative
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "pyproject.toml").write_text(f'[project]\nname = "{name}"\n', encoding="utf-8")
+
+
+def test_discover_all_packages_honours_ignored_and_configured_exclusions(tmp_path):
+    (tmp_path / "pyproject.toml").write_text(
+        '[tool.readme_standards]\nexclude = ["packages/legacy"]\n', encoding="utf-8"
+    )
+    # Created out of order on purpose: os.walk sorts each level.
+    write_package(tmp_path, "packages/neighbor", "neighbor")
+    write_package(tmp_path, "packages/legacy/nested", "legacy-nested")
+    write_package(tmp_path, "packages/legacy", "legacy")
+    write_package(tmp_path, "packages/build/generated", "build-generated")
+    write_package(tmp_path, "packages/dist/generated", "dist-generated")
+    write_package(tmp_path, "packages/node_modules/generated", "node-modules-generated")
+    write_package(tmp_path, "packages/.venv/generated", "venv-generated")
+    write_package(tmp_path, "packages/.hidden/generated", "hidden-generated")
+    write_package(tmp_path, "packages/current", "current")
+    found = [path.relative_to(tmp_path).as_posix() for path in discover(tmp_path, True)]
+    assert found == ["packages/current", "packages/neighbor"]
