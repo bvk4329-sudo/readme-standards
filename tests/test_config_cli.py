@@ -72,3 +72,30 @@ def test_schema_and_outline_commands(capsys):
     assert json.loads(capsys.readouterr().out)["additionalProperties"] is False
     assert main(["outline", "--package", "custom", "--format", "json"]) == 0
     assert json.loads(capsys.readouterr().out)[0]["title"] == "custom"
+
+
+def inventory(root, exclude, packages):
+    for name in packages:
+        directory = root / name
+        directory.mkdir(parents=True)
+        (directory / "pyproject.toml").write_text(f'[project]\nname = "{name}"\n', encoding="utf-8")
+    (root / "pyproject.toml").write_text(exclude, encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "exclude", ["exclude = 42", "exclude = [1]", 'exclude = "abc"', 'exclude = [""]']
+)
+def test_invalid_inventory_exclusions_fail_cleanly(tmp_path, capsys, exclude):
+    inventory(tmp_path, f"[tool.readme_standards]\n{exclude}\n", ["pkg"])
+    with pytest.raises(ConfigurationError, match="exclude"):
+        discover(tmp_path, True)
+    assert main(["check", "--root", str(tmp_path), "--all"]) == 2
+    captured = capsys.readouterr()
+    assert "exclude" in captured.err and "Traceback" not in captured.err
+
+
+def test_inventory_exclusions_accept_empty_and_valid_patterns(tmp_path):
+    inventory(tmp_path, "[tool.readme_standards]\nexclude = []\n", ["pkg"])
+    assert discover(tmp_path, True) == [tmp_path / "pkg"]
+    inventory(tmp_path, '[tool.readme_standards]\nexclude = ["skip"]\n', ["skip"])
+    assert discover(tmp_path, True) == [tmp_path / "pkg"]

@@ -13,14 +13,16 @@ def wheel(
     name="example-package",
     version="0.1.0",
     notice=True,
+    content_type="text/markdown",
     license_expression="Apache-2.0",
     license_text=None,
 ):
     path = tmp_path / "example_package-0.1.0-py3-none-any.whl"
-    metadata = (
-        f"Metadata-Version: 2.4\nName: {name}\nVersion: {version}\n"
-        f"Description-Content-Type: text/markdown\nLicense-Expression: {license_expression}\n"
-        "License-File: LICENSE\nLicense-File: NOTICE\n\n"
+    metadata = f"Metadata-Version: 2.4\nName: {name}\nVersion: {version}\n"
+    if content_type is not None:
+        metadata += f"Description-Content-Type: {content_type}\n"
+    metadata += (
+        f"License-Expression: {license_expression}\nLicense-File: LICENSE\nLicense-File: NOTICE\n\n"
     )
     metadata += package.readme.read_text("utf-8") if description is None else description
     with zipfile.ZipFile(path, "w") as archive:
@@ -80,3 +82,14 @@ def test_wheel_rejects_a_mismatched_license_expression(package, tmp_path):
 def test_wheel_rejects_changed_license_contents(package, tmp_path):
     issues = check_wheel(package, wheel(package, tmp_path, license_text=b"different terms"))
     assert {d.rule for d in issues} == {"wheel.legal"}
+
+
+@pytest.mark.parametrize("content_type", ["text/markdown", "text/markdown; charset=UTF-8"])
+def test_wheel_accepts_markdown_media_types(package, tmp_path, content_type):
+    assert check_wheel(package, wheel(package, tmp_path, content_type=content_type)) == []
+
+
+@pytest.mark.parametrize("content_type", ["text/markdownish", "text/plain", None])
+def test_wheel_rejects_other_media_types(package, tmp_path, content_type):
+    issues = check_wheel(package, wheel(package, tmp_path, content_type=content_type))
+    assert {d.rule for d in issues} == {"wheel.content-type"}

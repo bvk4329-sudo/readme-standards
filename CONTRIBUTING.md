@@ -11,3 +11,10 @@ Do not update generated fragments by hand. Edit metadata or source examples and 
 
 Report security concerns privately through GitHub's private vulnerability reporting
 when available; do not place credentials, private source, or exploit secrets in issues.
+
+## Shared contribution workflow
+
+See the [groupsum contribution guide](https://github.com/groupsum/.github/blob/master/CONTRIBUTING.md)
+for finding an issue, preparing a change and reporting checks. Follow the
+project-specific instructions above wherever they differ. The pull request
+discovery question is optional.
